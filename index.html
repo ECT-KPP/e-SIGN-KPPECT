@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>ECT KPP e-SIGN</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+body{margin:0 auto;max-width:900px;padding:12px;font:16px Sarabun,sans-serif;background:#f3f5fa;color:#1d2740}
+header,.c{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px}header{background:#1e3a8a;color:#fff}
+input,select,textarea,button{font:inherit;padding:8px 10px;margin:4px 0;border:1px solid #c5cde0;border-radius:8px;max-width:100%}
+button{background:#1e3a8a;color:#fff;cursor:pointer}header button{border-color:#fff}.r{background:#b91c1c}
+.d{border-bottom:1px solid #e5e9f2;padding:8px 0}canvas{max-width:100%;border:1px solid #c5cde0;cursor:crosshair}[hidden]{display:none}
+</style></head><body>
+<header><b>ระบบเสนอและลงนามหนังสือ สนง.กกต.จว.กำแพงเพชร</b><div id="bar"></div></header>
+<main id="m"></main>
+<script>
+const API='https://script.google.com/macros/s/DEPLOYMENT_ID/exec'; // ← แก้
+const $=id=>document.getElementById(id),m=$('m');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ST={PENDING_HEAD:'รอหัวหน้ากลุ่มงาน',PENDING_DEPUTY:'รอ รอง ผอ.',PENDING_DIRECTOR:'รอ ผอ. ลงนาม',PENDING_CLERK:'รอธุรการลงเลข',DONE:'เสร็จสมบูรณ์',REJECTED:'ส่งกลับแก้ไข'};
+let T=null,ME,DOCS,cur,bytes,pdf,page,vp,pos=[];
+try{T=sessionStorage.getItem('tk')}catch(e){}
+if(window.top!==window.self)document.body.textContent='';
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+async function api(fn,args){
+ const r=await (await fetch(API,{method:'POST',body:JSON.stringify({fn,token:T,args})})).json();
+ if(!r.ok){if(r.error==='SESSION_EXPIRED')out();throw new Error(r.error)}return r.data}
+window.addEventListener('unhandledrejection',e=>alert(e.reason.message));
+function out(){T=null;try{sessionStorage.clear()}catch(e){}$('bar').innerHTML='';
+ m.innerHTML='<div class="c"><input id="u" placeholder="ชื่อผู้ใช้"> <input id="p" type="password" placeholder="รหัสผ่าน"> <button onclick="login()">เข้าสู่ระบบ</button></div>'}
+async function login(){T=await api('login',{u:$('u').value.trim(),p:$('p').value});try{sessionStorage.setItem('tk',T)}catch(e){}start()}
+async function quit(){await api('logout');out()}
+async function start(){ME=await api('me');
+ if(!ME.pdpa){m.innerHTML='<div class="c"><h3>ประกาศความเป็นส่วนตัว (PDPA)</h3><p>ระบบเก็บชื่อ ตำแหน่ง กลุ่มงาน เอกสาร ลายเซ็น และประวัติการใช้งาน เพื่อเสนอและลงนามหนังสือราชการและตรวจสอบความปลอดภัย จำกัดสิทธิ์ตามบทบาท ท่านขอเข้าถึง แก้ไข หรือลบข้อมูลได้ตามที่กฎหมายกำหนด ติดต่อ [เจ้าหน้าที่คุ้มครองข้อมูล]</p><button onclick="api(\'pdpa\').then(start)">รับทราบ</button> <button class="r" onclick="quit()">ออก</button></div>';return}
+ $('bar').innerHTML=esc(ME.name)+' <button onclick="home()">รายการ</button> <button onclick="mine()">ข้อมูลของฉัน</button> <button onclick="quit()">ออก</button>';home()}
+async function home(){DOCS=await api('list');let h='';
+ if(['USER','HEAD','DEPUTY'].includes(ME.role))h+='<div class="c"><b>เสนอเอกสาร (PDF)</b><br><input id="t" placeholder="ชื่อเรื่อง"> <input id="f" type="file" accept="application/pdf"> <button onclick="upload()">ส่ง</button></div>';
+ if(ME.role==='DIRECTOR')h+='<div class="c">ลายเซ็น (PNG) <input type="file" accept="image/png" onchange="setSig(this)"></div>';
+ if(ME.role==='ADMIN')h+='<div class="c"><b>เพิ่ม/แก้ไขผู้ใช้</b><br><input id="au" placeholder="username"> <input id="an" placeholder="ชื่อ-สกุล"> <input id="ag" placeholder="กลุ่มงาน"> <select id="ar"><option>USER<option>HEAD<option>DEPUTY<option>DIRECTOR<option>CLERK<option>ADMIN</select> <input id="ap" type="password" placeholder="รหัสผ่าน"> <label><input id="aa" type="checkbox" checked> ใช้งาน</label> <button onclick="saveUser()">บันทึก</button></div>';
+ m.innerHTML=h+'<div class="c">'+(DOCS.map((d,i)=>`<div class="d">${d.todo||d.redo?'🔔 ':''}<b>${esc(d.title)}</b> — ${esc(d.ownerName)}<br>${ST[d.status]} ${esc(d.docNo)} ${esc(d.note)} <button onclick="openDoc(${i})">เปิด</button></div>`).join('')||'ไม่มีเอกสาร')+'</div>'}
+const b64=f=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(f)});
+const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function upload(){const f=$('f').files[0];if(!f)return alert('เลือกไฟล์');await api('upload',{title:$('t').value.trim(),data:await b64(f)});home()}
+async function setSig(i){await api('setSig',{data:await b64(i.files[0])});alert('บันทึกลายเซ็นแล้ว')}
+async function saveUser(){await api('saveUser',{username:$('au').value.trim(),name:$('an').value,group:$('ag').value.trim(),role:$('ar').value,password:$('ap').value,active:$('aa').checked});alert('บันทึกแล้ว')}
+function download(data,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click()}
+async function mine(){download(JSON.stringify(await api('myData'),null,2),'my-data.json','application/json')}
+
+async function openDoc(i){cur=DOCS[i];bytes=bin(await api('file',{id:cur.id}));pdf=await pdfjsLib.getDocument({data:bytes.slice()}).promise;page=1;pos=[];
+ const r=ME.role;let h='';
+ if(cur.redo)h='<input id="rf" type="file" accept="application/pdf"> <button onclick="resubmit()">ส่งใหม่</button>';
+ else if(cur.todo){
+  if(r==='CLERK')h='<input id="no" placeholder="เลขหนังสือ"> <input id="dd" placeholder="วันที่"> <p>แตะตำแหน่งเลข แล้วแตะตำแหน่งวันที่</p><button onclick="number()">บันทึกเลข</button>';
+  else h=(r==='DIRECTOR'?'<p>แตะตำแหน่งวางลายเซ็น</p>':'')+(r==='HEAD'?'<label><input id="sk" type="checkbox"> เสนอตรงถึง ผอ.</label><br>':'')+'<textarea id="nt" placeholder="เหตุผลส่งกลับ"></textarea><br><button onclick="approve()">อนุมัติ</button> <button class="r" onclick="reject()">ส่งกลับ</button>'}
+ m.innerHTML=`<div class="c"><b>${esc(cur.title)}</b><br><button onclick="go(-1)">◀</button> <span id="pg"></span> <button onclick="go(1)">▶</button> <button onclick="download(bytes,'document.pdf','application/pdf')">ดาวน์โหลด</button><br><canvas id="cv" onclick="mark(event)"></canvas><div>${h}</div></div>`;draw()}
+async function draw(){const p=await pdf.getPage(page),c=$('cv');vp=p.getViewport({scale:1.3});c.width=vp.width;c.height=vp.height;
+ await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;$('pg').textContent=page+'/'+pdf.numPages;
+ const x=c.getContext('2d');x.fillStyle='red';pos.forEach((q,i)=>{if(q.page===page)x.fillText('✚'+(i+1),q.cx,q.cy)})}
+function go(n){page=Math.min(pdf.numPages,Math.max(1,page+n));draw()}
+function mark(e){const c=$('cv'),r=c.getBoundingClientRect(),cx=(e.clientX-r.left)*c.width/r.width,cy=(e.clientY-r.top)*c.height/r.height,[x,y]=vp.convertToPdfPoint(cx,cy);
+ const max=ME.role==='CLERK'?2:1;if(pos.length>=max)pos=[];pos.push({page,x,y,cx,cy});draw()}
+async function stamp(pngs){const d=await PDFLib.PDFDocument.load(bytes);
+ for(let i=0;i<pngs.length;i++){const img=await d.embedPng(pngs[i].data),w=pngs[i].w||img.width/4,q=pos[i];d.getPage(q.page-1).drawImage(img,{x:q.x,y:q.y,width:w,height:img.height*w/img.width})}
+ return d.saveAsBase64()}
+async function textPng(s){await document.fonts.load('64px Sarabun','๐');const c=document.createElement('canvas'),x=c.getContext('2d');s=s.replace(/\d/g,d=>'๐๑๒๓๔๕๖๗๘๙'[d]);
+ x.font='64px Sarabun';c.width=Math.ceil(x.measureText(s).width)+4;c.height=96;x.font='64px Sarabun';x.fillText(s,2,68);return c.toDataURL()}
+async function approve(){let data;
+ if(ME.role==='DIRECTOR'){if(!pos.length)return alert('แตะตำแหน่งลายเซ็นก่อน');if(!confirm('ยืนยันลงนาม?'))return;data=await stamp([{data:bin(await api('sig')),w:140}])}
+ await api('approve',{id:cur.id,data,skip:!!$('sk')?.checked});home()}
+async function reject(){await api('reject',{id:cur.id,note:$('nt').value.trim()});home()}
+async function resubmit(){const f=$('rf').files[0];if(!f)return alert('เลือกไฟล์');await api('resubmit',{id:cur.id,data:await b64(f)});home()}
+async function number(){const no=$('no').value.trim(),dd=$('dd').value.trim();if(!no||!dd||pos.length<2)return alert('กรอกข้อมูลและแตะ 2 ตำแหน่ง');
+ await api('number',{id:cur.id,no,data:await stamp([{data:await textPng(no)},{data:await textPng(dd)}])});home()}
+T?start():out();
+</script></body></html>
