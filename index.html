@@ -31,7 +31,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px;border-bottom:1px so
 <div id="dv" class="hide"><button class="o" onclick="back()">← กลับ</button> <b id="dt"></b><div class="row"><div id="acts" style="flex:1;min-width:260px"></div></div><iframe id="fr" title="เอกสาร"></iframe></div></main></div>
 <div id="modal" class="hide"><div class="card" style="max-width:520px" id="mb"></div></div>
 <script>
-const API='PASTE_WEB_APP_URL_HERE',$=i=>document.getElementById(i);
+const API='https://script.google.com/macros/s/AKfycbzxzH00Z_eL0imZYu_bNElfRwAu4BFIhmaGe0fe-WwWdxbvJ0hfWJGumJzW1sXqVf0G/exec',$=i=>document.getElementById(i);
 const ST={PENDING_HEAD:'รอหัวหน้ากลุ่มงาน',PENDING_DEPUTY:'รอ รอง ผอ.',PENDING_DIRECTOR:'รอ ผอ. ลงนาม',PENDING_CLERK:'รอธุรการลงเลข',DONE:'เสร็จสมบูรณ์',REJECTED:'ส่งกลับแก้ไข'};
 const RL={USER:'ผู้ใช้',HEAD:'หัวหน้ากลุ่มงาน',DEPUTY:'รอง ผอ.',DIRECTOR:'ผอ.',CLERK:'ธุรการ',ADMIN:'ผู้ดูแลระบบ'};
 const LOGO_DEF='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><circle cx="48" cy="48" r="44" fill="#e0e7ff" stroke="#1e3a8a" stroke-width="4"/><path d="M28 50l14 14 27-30" fill="none" stroke="#1e3a8a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>');
@@ -40,8 +40,8 @@ let T=null,ME,D=[],cur,bytes,tab='todo',tt;try{T=sessionStorage.getItem('t')}cat
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const thai=s=>String(s).replace(/\d/g,d=>'๐๑๒๓๔๕๖๗๘๙'[d]);
 function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>t.classList.add('hide'),6000)}
-async function api(fn,...a){try{const r=await(await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({fn,t:T,a})})).json();
- if(!r.ok){if(r.e==='SESSION_EXPIRED')out('หมดเวลา กรุณาเข้าสู่ระบบใหม่');else toast('⚠ '+r.e);throw new Error(r.e)}return r.d}catch(e){if(e instanceof TypeError)toast('⚠ เชื่อมต่อเซิร์ฟเวอร์ไม่ได้');throw e}}
+async function api(fn,...a){if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(API)){toast('⚠ ยังไม่ได้ตั้งค่า API: แก้ค่า API ใน index.html เป็นลิงก์ Web app ที่ลงท้าย /exec');throw new Error('API not set')}try{const r=await(await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({fn,t:T,a})})).json();
+ if(!r.ok){if(r.e==='SESSION_EXPIRED')out('หมดเวลา กรุณาเข้าสู่ระบบใหม่');else toast('⚠ '+r.e);throw new Error(r.e)}return r.d}catch(e){if(e instanceof TypeError)toast('⚠ เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — ตรวจว่า Deploy เป็น Web app แบบ Who has access: Anyone และลิงก์ /exec ถูกต้อง');throw e}}
 const rf=f=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(f)});
 const toB=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)};
 const fromB=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
