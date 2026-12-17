@@ -14,7 +14,7 @@ button{background:#1e3a8a;color:#fff;cursor:pointer}header button{border-color:#
 <header><b>ระบบเสนอและลงนามหนังสือ สนง.กกต.จว.กำแพงเพชร</b><div id="bar"></div></header>
 <main id="m"></main>
 <script>
-const API='https://script.google.com/macros/s/DEPLOYMENT_ID/exec'; // ← แก้
+const API='https://script.google.com/macros/s/AKfycbxnnnB6VhO_VKiHy9XV5wlMapbDfrZKQJcpJnw3Ksxk_p67fhXgZ-naSPyHD_pLP84o/exec'; // ← แก้
 const $=id=>document.getElementById(id),m=$('m');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ST={PENDING_HEAD:'รอหัวหน้ากลุ่มงาน',PENDING_DEPUTY:'รอ รอง ผอ.',PENDING_DIRECTOR:'รอ ผอ. ลงนาม',PENDING_CLERK:'รอธุรการลงเลข',DONE:'เสร็จสมบูรณ์',REJECTED:'ส่งกลับแก้ไข'};
