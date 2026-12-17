@@ -1,0 +1,95 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net;style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;connect-src https://script.google.com https://script.googleusercontent.com;frame-src blob:;object-src blob:;img-src 'self' data: blob:;base-uri 'none';form-action 'none'">
+<meta name="referrer" content="no-referrer"><title>ระบบเสนอและลงนามหนังสือราชการ</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
+<style>
+:root{--ink:#14213d;--acc:#0b5d57;--bg:#f3f1ec;--ln:#d8d4c8}*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 Sarabun,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--ink);color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+main{max-width:1100px;margin:18px auto;padding:0 12px}.card{background:#fff;border:1px solid var(--ln);border-radius:8px;padding:16px;margin-bottom:14px}
+button{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}button.o{background:#fff;color:var(--ink);border:1px solid var(--ln)}button.r{background:#a4262c}
+input,select,textarea{font:inherit;padding:8px;border:1px solid var(--ln);border-radius:6px;max-width:100%}:focus-visible{outline:3px solid #f2b705}
+table{width:100%;border-collapse:collapse}td,th{padding:9px;border-bottom:1px solid var(--ln);text-align:left}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.tag{padding:2px 10px;border-radius:99px;background:#e7e3d6;font-size:13px}.hide{display:none!important}iframe{width:100%;height:75vh;border:1px solid var(--ln);background:#fff}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#000;color:#fff;padding:10px 18px;border-radius:8px;z-index:9}
+#modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:14px;z-index:8}
+.lg{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 20% 15%,#60a5fa55,transparent 40%),linear-gradient(135deg,#172554,#1e3a8a 55%,#2563eb);padding:16px}
+.lgc{width:100%;max-width:380px;text-align:center;padding:30px 28px;border-radius:18px;box-shadow:0 1px 3px #0f172a12,0 10px 28px #0f172a0a;margin:0}.lgc img{height:96px;width:96px;object-fit:contain;background:#fff;border-radius:50%;padding:3px;border:3px solid #e0e7ff;margin-bottom:8px}.lgc h3{margin:6px 0 2px;color:#1e3a8a}.lgc p{margin:10px 0}.lgc small{display:block;margin-bottom:12px;color:#64748b}
+.lgc input{width:100%;padding:9px 12px;border-radius:10px}.lgc button{width:100%;padding:11px;background:linear-gradient(135deg,#1e3a8a,#2563eb);border-radius:10px}
+#lerr{color:#b91c1c;background:#fee2e2;border-radius:10px;padding:8px 10px;font-size:14px;margin:10px 0 0;text-align:left;white-space:pre-wrap}#lerr:empty{display:none}
+</style></head><body>
+<div id="toast" class="hide"></div>
+<div id="login" class="lg"><div class="lgc card"><img class="logo" alt="logo"><h3>ECT KPP e-SIGN</h3><small>ระบบเสนอและลงนามหนังสือราชการอิเล็กทรอนิกส์<br>Electronic Document Submission, Review and Signing System</small>
+<p><input id="u" placeholder="👤 ชื่อผู้ใช้" autocomplete="username"></p><p><input id="p" type="password" placeholder="🔒 รหัสผ่าน" autocomplete="current-password"></p>
+<button id="lb" onclick="doLogin()">เข้าสู่ระบบ</button><div id="lerr"></div><small style="margin-top:14px">สำนักงานคณะกรรมการการเลือกตั้งประจำจังหวัดกำแพงเพชร<br>ข้อมูลได้รับการคุ้มครองตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล (PDPA)</small></div></div>
+<div id="app" class="hide"><header><b>ระบบเสนอและลงนามหนังสือราชการ</b><span><span id="who"></span> <button class="o" onclick="pd()">ข้อมูลของฉัน</button> <button class="o" onclick="out()">ออก</button></span></header>
+<main><div id="lv"><div class="card" id="upBox"><b>เสนอเอกสารใหม่ (PDF)</b><div class="row"><input id="title" placeholder="ชื่อเรื่อง"><input id="file" type="file" accept="application/pdf"><button onclick="upload()">ส่งเสนอ</button></div></div>
+<div class="card"><div class="row"><button class="o" onclick="tab='todo';rd()">รอดำเนินการ</button><button class="o" onclick="tab='mine';rd()">ของฉัน</button><button class="o" onclick="tab='all';rd()">ทั้งหมด</button><button id="admB" class="hide r" onclick="admin()">ผู้ดูแลระบบ</button><button id="sigB" class="hide o" onclick="upSig()">อัปโหลดลายเซ็น (PNG)</button></div>
+<table><thead><tr><th>เรื่อง</th><th>ผู้เสนอ</th><th>สถานะ</th><th>เลขที่</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div id="adm" class="card hide"></div></div>
+<div id="dv" class="hide"><button class="o" onclick="back()">← กลับ</button> <b id="dt"></b><div class="row"><div id="acts" style="flex:1;min-width:260px"></div></div><iframe id="fr" title="เอกสาร"></iframe></div></main></div>
+<div id="modal" class="hide"><div class="card" style="max-width:520px" id="mb"></div></div>
+<script>
+const API='PASTE_WEB_APP_URL_HERE',$=i=>document.getElementById(i);
+const ST={PENDING_HEAD:'รอหัวหน้ากลุ่มงาน',PENDING_DEPUTY:'รอ รอง ผอ.',PENDING_DIRECTOR:'รอ ผอ. ลงนาม',PENDING_CLERK:'รอธุรการลงเลข',DONE:'เสร็จสมบูรณ์',REJECTED:'ส่งกลับแก้ไข'};
+const RL={USER:'ผู้ใช้',HEAD:'หัวหน้ากลุ่มงาน',DEPUTY:'รอง ผอ.',DIRECTOR:'ผอ.',CLERK:'ธุรการ',ADMIN:'ผู้ดูแลระบบ'};
+const LOGO_DEF='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><circle cx="48" cy="48" r="44" fill="#e0e7ff" stroke="#1e3a8a" stroke-width="4"/><path d="M28 50l14 14 27-30" fill="none" stroke="#1e3a8a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+document.querySelectorAll('.logo').forEach(i=>{i.onerror=()=>{i.onerror=null;i.src=LOGO_DEF};i.src='logo.png'});
+let T=null,ME,D=[],cur,bytes,tab='todo',tt;try{T=sessionStorage.getItem('t')}catch(e){}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const thai=s=>String(s).replace(/\d/g,d=>'๐๑๒๓๔๕๖๗๘๙'[d]);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>t.classList.add('hide'),6000)}
+async function api(fn,...a){try{const r=await(await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({fn,t:T,a})})).json();
+ if(!r.ok){if(r.e==='SESSION_EXPIRED')out('หมดเวลา กรุณาเข้าสู่ระบบใหม่');else toast('⚠ '+r.e);throw new Error(r.e)}return r.d}catch(e){if(e instanceof TypeError)toast('⚠ เชื่อมต่อเซิร์ฟเวอร์ไม่ได้');throw e}}
+const rf=f=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(f)});
+const toB=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)};
+const fromB=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function doLogin(){const b=$('lb'),er=$('lerr'),u=$('u').value.trim(),p=$('p').value;er.textContent='';
+ if(!u||!p){er.textContent='กรุณากรอกชื่อผู้ใช้และรหัสผ่าน';return}
+ b.disabled=true;b.textContent='กำลังตรวจสอบ…';try{const r=await api('login',u,p);T=r.token;try{sessionStorage.setItem('t',T)}catch(e){}$('p').value='';init()}catch(e){er.textContent='⚠ '+e.message}b.disabled=false;b.textContent='เข้าสู่ระบบ'}
+function out(m){const t=T;T=null;try{sessionStorage.clear()}catch(e){}if(t)fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({fn:'logout',t,a:[]})}).catch(()=>{});$('lerr').textContent='';$('u').value='';['app','modal'].forEach(i=>$(i).classList.add('hide'));$('login').classList.remove('hide');if(m)toast(m)}
+async function init(){try{ME=await api('me')}catch(e){return}$('login').classList.add('hide');
+ if(!ME.pdpa){$('modal').classList.remove('hide');$('mb').innerHTML=`<h3>ความยินยอมตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล (PDPA)</h3><p>ระบบเก็บชื่อ ตำแหน่ง อีเมล ลายเซ็น เอกสาร และบันทึกการใช้งาน เพื่อกระบวนการลงนามภายในหน่วยงานเท่านั้น ไม่เปิดเผยแก่บุคคลภายนอก เข้าถึงได้ตามบทบาท เก็บเอกสาร 5 ปี และบันทึกการใช้งาน 1 ปี ท่านขอดูหรือขอลบข้อมูลได้ที่ปุ่ม "ข้อมูลของฉัน"</p><div class="row"><button onclick="ok()">ยอมรับและเข้าใช้งาน</button><button class="o" onclick="out()">ไม่ยอมรับ</button></div>`;return}
+ $('modal').classList.add('hide');$('app').classList.remove('hide');$('who').textContent=`${ME.name} (${RL[ME.role]})`;
+ $('upBox').classList.toggle('hide',!['USER','HEAD','DEPUTY'].includes(ME.role));$('admB').classList.toggle('hide',ME.role!=='ADMIN');$('sigB').classList.toggle('hide',ME.role!=='DIRECTOR');
+ tab=ME.role==='USER'?'mine':'todo';load()}
+async function ok(){await api('consent');init()}
+async function load(){D=await api('listDocs');rd()}
+function rd(){const l=D.filter(d=>tab==='todo'?d.todo||(d.mine&&d.status==='REJECTED'):tab==='mine'?d.mine:true);
+ $('tb').innerHTML=l.map(d=>`<tr><td>${esc(d.title)}</td><td>${esc(d.ownerName)}</td><td><span class="tag">${ST[d.status]}</span>${d.note?'<br><small>'+esc(d.note)+'</small>':''}</td><td>${esc(d.docNo)}</td><td>${ME.role==='ADMIN'?'':`<button onclick="openDoc('${esc(d.id)}')">เปิด</button>`}</td></tr>`).join('')||'<tr><td colspan=5>ไม่มีรายการ</td></tr>'}
+async function upload(){const f=$('file').files[0];if(!f||f.type!=='application/pdf')return toast('เลือกไฟล์ PDF');await api('upload',$('title').value.trim(),await rf(f));toast('ส่งเสนอแล้ว');$('title').value='';$('file').value='';load()}
+async function openDoc(id){cur=D.find(d=>d.id===id);$('lv').classList.add('hide');$('dv').classList.remove('hide');$('dt').textContent=cur.title+' — '+ST[cur.status];
+ bytes=fromB(await api('file',id));$('fr').src=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));acts()}
+function back(){$('dv').classList.add('hide');$('lv').classList.remove('hide');$('fr').src='about:blank';load()}
+const pos=`<div class="row">หน้า <input id="pg" type="number" min="1" value="1" style="width:70px"> X% <input id="px" type="number" value="70" style="width:70px"> Y% <input id="py" type="number" value="15" style="width:70px"></div>`;
+function acts(){const r=ME.role,s=cur.status;let h='';
+ if(cur.mine&&s==='REJECTED')h='<input id="rf" type="file" accept="application/pdf"><button onclick="resub()">ส่งแก้ไขใหม่</button>';
+ else if(cur.todo&&['HEAD','DEPUTY','DIRECTOR'].includes(r))h=`<textarea id="nt" rows="2" placeholder="หมายเหตุ / เหตุผลส่งกลับ" style="width:100%"></textarea>`+(r==='HEAD'?'<label><input type="checkbox" id="sk"> รอง ผอ. ไม่อยู่ — เสนอตรงถึง ผอ.</label>':'')+(r==='DIRECTOR'?pos+'ขนาดลายเซ็น <input id="sz" type="number" value="140" style="width:80px">':'')+`<div class="row"><button onclick="${r==='DIRECTOR'?'sign()':'appr()'}">อนุมัติ${r==='DIRECTOR'?' + ลงนาม':' ส่งต่อ'}</button><button class="r" onclick="rej()">ส่งกลับแก้ไข</button></div>`;
+ else if(cur.todo&&r==='CLERK')h=`<div class="row"><input id="dn" placeholder="เลขที่หนังสือ"><input id="dd" type="number" min="1" max="31" placeholder="วันที่" value="${new Date().getDate()}" style="width:90px"></div>${pos}<button onclick="fin()">บันทึก + ลงเลข</button>`;
+ else if(s==='DONE')h='<button onclick="dl()">ดาวน์โหลด PDF</button>';
+ $('acts').innerHTML=h}
+const nt=()=>$('nt')?$('nt').value.trim():'';
+async function appr(){await api('approve',cur.id,nt(),!!($('sk')&&$('sk').checked));back()}
+async function rej(){await api('reject',cur.id,nt());back()}
+async function resub(){const f=$('rf').files[0];if(!f)return toast('เลือกไฟล์');await api('resubmit',cur.id,await rf(f));back()}
+async function sign(){if(!confirm('ยืนยันอนุมัติและลงนาม?'))return;const doc=await PDFLib.PDFDocument.load(bytes),im=await doc.embedPng(fromB(await api('sig'))),
+ p=doc.getPage(+$('pg').value-1),W=p.getWidth(),Hh=p.getHeight(),w=+$('sz').value,h=im.height*w/im.width;
+ p.drawImage(im,{x:$('px').value/100*W-w/2,y:$('py').value/100*Hh-h/2,width:w,height:h});await api('signed',cur.id,toB(await doc.save()));back()}
+async function fin(){const no=$('dn').value.trim(),dd=+$('dd').value;if(!no||!(dd>=1&&dd<=31))return toast('กรอกเลขที่และวันที่ (1-31)');
+ const doc=await PDFLib.PDFDocument.load(bytes);doc.registerFontkit(fontkit);const f=await doc.embedFont(await(await fetch('THSarabunNew.ttf')).arrayBuffer(),{subset:true}),
+ p=doc.getPage(+$('pg').value-1);p.drawText(`เลขที่ ${thai(no)}  วันที่ ${thai(dd)}`,{x:$('px').value/100*p.getWidth(),y:$('py').value/100*p.getHeight(),size:16,font:f});
+ await api('finalize',cur.id,toB(await doc.save()),thai(no));back()}
+function dl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));a.download=cur.title+'.pdf';a.click()}
+function upSig(){const i=document.createElement('input');i.type='file';i.accept='image/png';i.onchange=async()=>{await api('uploadSig',await rf(i.files[0]));toast('บันทึกลายเซ็นแล้ว')};i.click()}
+async function pd(){const d=await api('myData'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download='my-data.json';a.click();
+ if(confirm('ต้องการยื่นคำขอลบข้อมูลส่วนบุคคลด้วยหรือไม่? (ผู้ดูแลระบบจะดำเนินการ)')){await api('eraseReq');toast('ส่งคำขอแล้ว')}}
+async function admin(){const a=$('adm');a.classList.toggle('hide');if(a.classList.contains('hide'))return;const [us,lg,rq]=await Promise.all([api('listUsers'),api('auditLog'),api('requests')]);
+ a.innerHTML=`<b>เพิ่ม/แก้ไขผู้ใช้</b><div class="row"><input id="au" placeholder="username"><input id="an" placeholder="ชื่อ-สกุล"><input id="ap" placeholder="ตำแหน่ง"><input id="ag" placeholder="กลุ่มงาน"><input id="ae" placeholder="อีเมล"><select id="ar">${Object.keys(RL).map(k=>`<option value="${k}">${RL[k]}</option>`)}</select><input id="aw" type="password" placeholder="รหัสผ่าน (≥10)"><label><input type="checkbox" id="aa" checked> ใช้งาน</label><button onclick="svU()">บันทึก</button></div>
+ <table>${us.map(u=>`<tr><td>${esc(u.username)}</td><td>${esc(u.name)}${u.active?'':' ⛔'}</td><td>${RL[u.role]}</td><td>${esc(u.group)}</td><td><a href="#" onclick="ed('${esc(u.username)}');return false">แก้ไข</a> · <a href="#" onclick="an('${esc(u.username)}');return false">ลบข้อมูลส่วนบุคคล</a></td></tr>`).join('')}</table>
+ <b>คำขอ PDPA</b><div>${rq.map(r=>esc(r.at)+' | '+esc(r.user)+' | '+esc(r.type)+' | '+esc(r.status)+'<br>').join('')||'ไม่มี'}</div><b>Audit Log</b><div style="max-height:200px;overflow:auto;font-size:12px">${lg.map(l=>esc(l.at)+' | '+esc(l.user)+' | '+esc(l.action)+' | '+esc(l.detail)+'<br>').join('')}</div>`;window.US=us}
+function ed(n){const u=US.find(x=>x.username===n);$('au').value=u.username;$('an').value=u.name;$('ap').value=u.position;$('ag').value=u.group;$('ae').value=u.email;$('ar').value=u.role;$('aa').checked=u.active}
+async function svU(){await api('saveUser',{username:$('au').value.trim(),name:$('an').value,position:$('ap').value,group:$('ag').value.trim(),email:$('ae').value.trim(),role:$('ar').value,password:$('aw').value,active:$('aa').checked});toast('บันทึกแล้ว');$('adm').classList.add('hide');admin()}
+async function an(u){if(confirm('ลบข้อมูลส่วนบุคคลของ '+u+' ถาวร?')){await api('anonymize',u);toast('ดำเนินการแล้ว')}}
+$('p').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});if(T)init();
+</script></body></html>
